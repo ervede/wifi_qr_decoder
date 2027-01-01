@@ -8,7 +8,7 @@ The **WiFi QR Decoder** integration extracts WiFi credentials (SSID and password
 It is ideal for guest WiFi dashboards, automations, and dynamic QR displays.
 
 > ## ⚠️ Requirements
-> - Home Assistant **2023.10** or newer.
+> - Home Assistant **2024.7** or newer.
 > - An `image.*` entity that shows a WiFi QR code. The **UniFi Network** integration provides one for each WiFi network, and any other image entity with a WiFi QR code works too.
 >
 > **UniFi users:** the QR code image entities are **disabled by default**. Go to **Settings → Devices & services → Entities**, show disabled entities, and enable the QR code image of your WiFi network first.
@@ -22,6 +22,7 @@ This integration provides:
 - **SSID sensor** – Extracted WiFi network name  
 - **Password sensor** – Extracted WiFi password, kept out of history, logbook and the recorder database by default  
 - **Decode status sensor** – `ok` or `decode_failed`  
+- **Dashboard card** – QR code, network name and password with show and copy buttons  
 - **Automatic updates** – Sensors refresh when the QR code image changes, for example after a password change  
 - **Force‑decode action** – Manually trigger re-decoding  
 - **Works locally** – The image is read inside Home Assistant, no external URL needed  
@@ -40,7 +41,7 @@ Add the integration once for each WiFi network, every time with a different `ima
 | --- | --- | --- |
 | **\<SSID\> SSID** | Network name | `decoded_ssid` |
 | **\<SSID\> Password** | `********` (masked), or `unknown` / `none` for a network without a password | `decoded_ssid`, `password` |
-| **\<SSID\> Decode Status** | `ok`, or `decode_failed` if the image has no readable WiFi QR code | `decoded_ssid` |
+| **\<SSID\> Decode Status** | `ok`, or `decode_failed` if the image has no readable WiFi QR code | `decoded_ssid`, `image_entity` |
 
 If a refresh can't read the image, the sensors become unavailable until the next successful one.
 
@@ -49,6 +50,32 @@ If a refresh can't read the image, the sensors become unavailable until the next
 Recent Home Assistant versions put the device name in front of the entity ID, so a new sensor can be called something like `sensor.wifi_qr_decoder_image_guest_qr_guest_wifi_password`. Older versions create shorter IDs, such as `sensor.guest_wifi_password`. Sensors you already have keep their IDs.
 
 You find the exact IDs on the device page under **Settings → Devices & services → WiFi QR Decoder**, where you can also rename them. The examples below use the short form, so replace the IDs with your own.
+
+---
+
+## 📱 Dashboard Card
+
+The integration includes a card with the QR code, network name and password, for guests who can't scan a QR code. There is nothing else to install.
+
+<img src="https://raw.githubusercontent.com/ervede/wifi_qr_decoder/main/images/card.png" alt="WiFi QR Decoder card" width="210">
+
+1. Edit your dashboard and select **Add card**.
+2. Search for **WiFi QR Decoder** and select it.
+3. Choose your WiFi network and save.
+
+The password is hidden until someone selects the eye button, and only shows on that screen. The other button copies it.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `device_id` | required | The WiFi network. Choose it in the card editor. |
+| `title` | none | Title above the card |
+| `show_qr` | `true` | Show the QR code |
+| `show_password` | `false` | Always show the password, without the eye button |
+| `color_password` | `true` | Use different colors for uppercase letters, lowercase letters, digits and symbols |
+
+The card is available in English, Hungarian and Slovak. Themes can change the password colors with `wifi-qr-upper-color`, `wifi-qr-lower-color`, `wifi-qr-digit-color` and `wifi-qr-symbol-color`.
+
+If the card is missing right after an installation or update, restart Home Assistant and reload the page.
 
 ---
 
@@ -72,7 +99,7 @@ This is a custom repository, so the Marketplace needs a connected GitHub account
 
 If you already had this integration installed through HACS, the Marketplace migrates it automatically when Home Assistant starts after the update. Nothing to do.
 
-### Via HACS (Home Assistant 2023.10 to 2026.10)
+### Via HACS (Home Assistant 2024.7 to 2026.10)
 
 Use the same button above, or in HACS go to **⋮ → Custom repositories** and add `https://github.com/ervede/wifi_qr_decoder` as an **Integration**. Then download it, restart Home Assistant and add the integration.
 
@@ -146,13 +173,17 @@ Passwords recorded by these versions stay in your history until they are purged.
 
 ---
 
-## 🧩 Example Dashboard Card
+## 🧩 Templates and Other Cards
+
+The password sensor's state is masked, so cards that show the state display `********`. Read the `password` attribute instead, for example in a Markdown card:
+
 ```yaml
 type: markdown
 content: |
   ## Guest WiFi
   **SSID:** {{ states('sensor.guest_wifi_ssid') }}
-  **Password:** {{ state_attr('sensor.guest_wifi_password', 'password') }}
+
+  **Password:** `` {{ state_attr('sensor.guest_wifi_password', 'password') }} ``
 ```
 
 ---
