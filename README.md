@@ -20,6 +20,7 @@ This integration provides:
 - **SSID sensor** – Extracted WiFi network name  
 - **Password sensor** – Extracted WiFi password, kept out of history, logbook and the recorder database by default  
 - **Decode status sensor** – Success/error state  
+- **Automatic updates** – Sensors refresh when the QR code image changes, for example after a password change  
 - **Force‑decode service** – Manually trigger re-decoding  
 - **Multi‑SSID support** – Add as many SSIDs as you want  
 - **Automatic sensor naming** based on the decoded SSID  
@@ -158,9 +159,7 @@ config_entry_id: "<entry_id>"
 ```
 If omitted, all instances will refresh.
 
-Useful when:
-- The QR code image updates
-- You want to refresh sensors on demand
+The sensors already update by themselves when the image changes. Use this service to refresh them on demand.
 
 ---
 
@@ -204,6 +203,7 @@ content: |
 ## 🛠️ Troubleshooting
 - If the integration does not appear, restart Home Assistant Core.
 - If the image entity is missing, ensure your UniFi Network integration is working.
+- If the integration shows **Retrying setup**, the image entity is not available yet. Check that it is enabled and that UniFi Network is running. Setup continues by itself once the image is available.
 - If decoding fails, check the Decode Status sensor for details.
 - If you see old devices with “Unknown”, remove the integration entry and re-add it.
 

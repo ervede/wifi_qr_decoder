@@ -1,13 +1,19 @@
 {
   "domain": "wifi_qr_decoder",
   "name": "WiFi QR Decoder",
+  "after_dependencies": [
+    "unifi"
+  ],
   "codeowners": [
     "@ervede"
   ],
   "config_flow": true,
+  "dependencies": [
+    "image"
+  ],
   "documentation": "https://github.com/ervede/wifi_qr_decoder",
   "integration_type": "hub",
-  "iot_class": "local_polling",
+  "iot_class": "local_push",
   "issue_tracker": "https://github.com/ervede/wifi_qr_decoder/issues",
   "requirements": [
     "pyzbar"
