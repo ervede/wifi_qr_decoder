@@ -13,7 +13,7 @@ This release was generated automatically.
 
 ## 🔧 Installation
 
-If you installed this integration via **HACS**, you will receive this update automatically.
+If you installed this integration via the **Marketplace** (or **HACS** on Home Assistant 2026.10 and older), the update appears under **Settings → Updates**.
 
 If you installed manually:
 

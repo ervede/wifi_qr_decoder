@@ -8,6 +8,9 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -18,14 +21,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      # 1. Bump version and create tag
-      - name: Bump version and create tag
+      # 1. Work out the next version only. The tag is created in step 3, after
+      #    manifest.json is updated, so the tagged files (what the Marketplace
+      #    and HACS install) carry the right version.
+      - name: Determine next version
         id: bump
         uses: anothrNick/github-tag-action@1.67.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DEFAULT_BUMP: patch
           WITH_V: true
+          DRY_RUN: true
 
       # 2. Generate changelog BEFORE creating the release
       - name: Generate changelog
@@ -34,24 +40,29 @@ jobs:
         with:
           myToken: ${{ secrets.GITHUB_TOKEN }}
 
-      # 3. Update manifest.json version
-      - name: Update manifest.json version
+      # 3. Update manifest.json, commit, tag that commit and push both together
+      - name: Update manifest and create tag
+        id: tag
+        env:
+          NEW_TAG: ${{ steps.bump.outputs.new_tag }}
         run: |
-          VERSION=${{ steps.bump.outputs.new_tag }}
-          CLEAN_VERSION=${VERSION#v}
-          sed -i "s/\"version\": \".*\"/\"version\": \"${CLEAN_VERSION}\"/" custom_components/wifi_qr_decoder/manifest.json
+          if git rev-parse -q --verify "refs/tags/${NEW_TAG}" >/dev/null; then
+            echo "${NEW_TAG} already exists, nothing to release"
+            exit 0
+          fi
+          MANIFEST=custom_components/wifi_qr_decoder/manifest.json
+          sed -i "s/\"version\": \".*\"/\"version\": \"${NEW_TAG#v}\"/" "$MANIFEST"
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add "$MANIFEST"
+          git diff --cached --quiet || git commit -m "Update manifest version to ${NEW_TAG}"
+          git tag "$NEW_TAG"
+          git push --atomic origin HEAD:main "refs/tags/${NEW_TAG}"
+          echo "created=true" >> "$GITHUB_OUTPUT"
 
-      # 4. Commit updated manifest.json
-      - name: Commit updated manifest
-        run: |
-          git config --global user.name "GitHub Actions"
-          git config --global user.email "actions@github.com"
-          git add custom_components/wifi_qr_decoder/manifest.json
-          git commit -m "Update manifest version to ${{ steps.bump.outputs.new_tag }}" || echo "No changes to commit"
-          git push
-
-      # 5. Create GitHub Release with generated changelog
+      # 4. Create GitHub Release with generated changelog
       - name: Create GitHub Release
+        if: steps.tag.outputs.created == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.bump.outputs.new_tag }}
