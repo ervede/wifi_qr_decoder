@@ -89,6 +89,8 @@ class WifiBaseSensor(CoordinatorEntity, SensorEntity):
 class WifiSSIDSensor(WifiBaseSensor):
     """Sensor for decoded SSID."""
 
+    _attr_translation_key = "ssid"  # Used by the dashboard card
+
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_{self._safe_ssid}_ssid"
@@ -117,6 +119,7 @@ class WifiPasswordSensor(WifiBaseSensor):
     # Attributes listed here are kept in the live state machine but are not
     # written to the recorder database (and so not to history/logbook).
     _unrecorded_attributes = frozenset({"password"})
+    _attr_translation_key = "password"  # Used by the dashboard card
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -146,6 +149,8 @@ class WifiPasswordSensor(WifiBaseSensor):
 class WifiDecodeStatusSensor(WifiBaseSensor):
     """Sensor for decode status."""
 
+    _attr_translation_key = "decode_status"  # Used by the dashboard card
+
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
         self._attr_unique_id = f"{entry.entry_id}_{self._safe_ssid}_decode_status"
@@ -158,3 +163,9 @@ class WifiDecodeStatusSensor(WifiBaseSensor):
     def native_value(self):
         self._update_ssid_context()
         return self._data.get("status")
+
+    @property
+    def extra_state_attributes(self):
+        attrs = super().extra_state_attributes
+        attrs["image_entity"] = self.coordinator.image_entity_id
+        return attrs

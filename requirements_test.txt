@@ -1,3 +1,4 @@
 pytest-homeassistant-custom-component
 pyzbar
 segno
+home-assistant-frontend

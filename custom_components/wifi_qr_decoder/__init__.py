@@ -1,17 +1,30 @@
+from pathlib import Path
+
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers import config_validation as cv
+from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN, PLATFORMS, SERVICE_FORCE_DECODE
+from .const import CARD_FILENAME, CARD_URL, DOMAIN, PLATFORMS, SERVICE_FORCE_DECODE
 from .coordinator import WifiQRCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType):
-    """Set up from YAML (not used)."""
+    """Load the dashboard card. YAML configuration is not used."""
     hass.data.setdefault(DOMAIN, {})
+
+    card = Path(__file__).parent / "frontend" / CARD_FILENAME
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card), cache_headers=True)]
+    )
+    # The version in the URL makes browsers load the new card after an update
+    integration = await async_get_integration(hass, DOMAIN)
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
     return True
 
 

@@ -9,6 +9,8 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "frontend",
+    "http",
     "image"
   ],
   "documentation": "https://github.com/ervede/wifi_qr_decoder",
