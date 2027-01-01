@@ -1,9 +1,18 @@
-name: Automatic Release
+name: Release
 
+# Run this from the Actions tab. It releases everything merged since the last
+# release, so several pull requests can go out together.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Release type (patch: fixes, minor: new features, major: breaking changes)"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
 
 permissions:
   contents: write
@@ -13,6 +22,7 @@ concurrency:
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -26,12 +36,22 @@ jobs:
       #    and HACS install) carry the right version.
       - name: Determine next version
         id: bump
-        uses: anothrNick/github-tag-action@1.67.0
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DEFAULT_BUMP: patch
-          WITH_V: true
-          DRY_RUN: true
+          BUMP: ${{ inputs.bump }}
+        run: |
+          LAST=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1)
+          if [ "$(git rev-list -n 1 "$LAST")" = "$(git rev-parse HEAD)" ]; then
+            echo "::error::Nothing was merged since ${LAST}"
+            exit 1
+          fi
+          IFS=. read -r MAJOR MINOR PATCH <<< "${LAST#v}"
+          case "$BUMP" in
+            major) NEW="v$((MAJOR + 1)).0.0" ;;
+            minor) NEW="v${MAJOR}.$((MINOR + 1)).0" ;;
+            *) NEW="v${MAJOR}.${MINOR}.$((PATCH + 1))" ;;
+          esac
+          echo "${LAST} -> ${NEW}"
+          echo "new_tag=${NEW}" >> "$GITHUB_OUTPUT"
 
       # 2. Generate changelog BEFORE creating the release
       - name: Generate changelog
