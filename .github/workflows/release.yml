@@ -40,8 +40,8 @@ jobs:
         with:
           myToken: ${{ secrets.GITHUB_TOKEN }}
 
-      # 3. Update manifest.json, commit, tag that commit and push both together
-      - name: Update manifest and create tag
+      # 3. Update manifest.json and CHANGELOG.md, commit, tag that commit and push both together
+      - name: Update manifest and changelog, create tag
         id: tag
         env:
           NEW_TAG: ${{ steps.bump.outputs.new_tag }}
@@ -54,7 +54,8 @@ jobs:
           sed -i "s/\"version\": \".*\"/\"version\": \"${NEW_TAG#v}\"/" "$MANIFEST"
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
-          git add "$MANIFEST"
+          python3 .github/scripts/update_changelog.py "$NEW_TAG"
+          git add "$MANIFEST" CHANGELOG.md
           git diff --cached --quiet || git commit -m "Update manifest version to ${NEW_TAG}"
           git tag "$NEW_TAG"
           git push --atomic origin HEAD:main "refs/tags/${NEW_TAG}"
