@@ -6,6 +6,8 @@ Add changes under **Unreleased**. The release workflow moves them to the new ver
 
 ## Unreleased
 
+## [2.0.0](https://github.com/ervede/wifi_qr_decoder/releases/tag/v2.0.0) - 2027-01-01
+
 ### Added
 - Dashboard card with the QR code, network name and password. The password is hidden behind a show button and can be copied. It is included in the integration and appears in the **Add card** dialog.
 
