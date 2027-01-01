@@ -6,6 +6,9 @@ Add changes under **Unreleased**. The release workflow moves them to the new ver
 
 ## Unreleased
 
+### Changed
+- README updated for the latest versions: requirements, entity IDs, sensor states, the `force_decode` action and troubleshooting.
+
 ## [1.0.13](https://github.com/ervede/wifi_qr_decoder/releases/tag/v1.0.13) - 2027-01-01
 
 ### Fixed

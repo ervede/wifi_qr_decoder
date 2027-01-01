@@ -7,9 +7,11 @@
 The **WiFi QR Decoder** integration extracts WiFi credentials (SSID and password) from a QR code provided by an `image.*` entity in Home Assistant.  
 It is ideal for guest WiFi dashboards, automations, and dynamic QR displays.
 
-> ## ⚠️ Requirement  
-> This integration requires the **UniFi Network** integration to be installed and configured.  
-> UniFi Network provides the WiFi QR code image entity that this integration decodes.
+> ## ⚠️ Requirements
+> - Home Assistant **2023.10** or newer.
+> - An `image.*` entity that shows a WiFi QR code. The **UniFi Network** integration provides one for each WiFi network, and any other image entity with a WiFi QR code works too.
+>
+> **UniFi users:** the QR code image entities are **disabled by default**. Go to **Settings → Devices & services → Entities**, show disabled entities, and enable the QR code image of your WiFi network first.
 
 ---
 
@@ -19,71 +21,34 @@ This integration provides:
 
 - **SSID sensor** – Extracted WiFi network name  
 - **Password sensor** – Extracted WiFi password, kept out of history, logbook and the recorder database by default  
-- **Decode status sensor** – Success/error state  
+- **Decode status sensor** – `ok` or `decode_failed`  
 - **Automatic updates** – Sensors refresh when the QR code image changes, for example after a password change  
-- **Force‑decode service** – Manually trigger re-decoding  
+- **Force‑decode action** – Manually trigger re-decoding  
+- **Works locally** – The image is read inside Home Assistant, no external URL needed  
+- **Special characters** – Passwords and network names with characters such as `;`, `:` or `\` are supported  
 - **Multi‑SSID support** – Add as many SSIDs as you want  
 - **Automatic sensor naming** based on the decoded SSID  
 - **Device grouping** in the Integrations UI  
 
 ---
 
-## 📡 Multi‑SSID Support
+## 📡 Sensors and Multiple Networks
 
-The **WiFi QR Decoder** integration fully supports **multiple SSIDs**, each with its own QR code and its own set of sensors.  
-This allows you to decode and manage several WiFi networks at once — perfect for setups with:
+Add the integration once for each WiFi network, every time with a different `image.*` entity. There is no limit to how many you can add. Each one gets its own device with three sensors:
 
-- Guest WiFi  
-- IoT networks  
-- Office / Work VLANs  
-- Separate 2.4 GHz / 5 GHz SSIDs  
-- Multiple UniFi WiFi networks  
+| Sensor | State | Attributes |
+| --- | --- | --- |
+| **\<SSID\> SSID** | Network name | `decoded_ssid` |
+| **\<SSID\> Password** | `********` (masked), or `unknown` / `none` for a network without a password | `decoded_ssid`, `password` |
+| **\<SSID\> Decode Status** | `ok`, or `decode_failed` if the image has no readable WiFi QR code | `decoded_ssid` |
 
-Each SSID is handled as a **separate integration instance**, and each instance creates its own sensors based on the decoded SSID.
+If a refresh can't read the image, the sensors become unavailable until the next successful one.
 
-### How Multi‑SSID Works
+### Entity IDs
 
-When you add the integration, you select an `image.*` entity containing a WiFi QR code.  
-You can repeat this process for **as many SSIDs as you want**.
+Recent Home Assistant versions put the device name in front of the entity ID, so a new sensor can be called something like `sensor.wifi_qr_decoder_image_guest_qr_guest_wifi_password`. Older versions create shorter IDs, such as `sensor.guest_wifi_password`. Sensors you already have keep their IDs.
 
-Each instance automatically creates:
-
-- `sensor.<ssid>_ssid`  
-- `sensor.<ssid>_password`  
-- `sensor.<ssid>_decode_status`  
-
-Where `<ssid>` is a **safe, normalized version** of the WiFi network name.
-
-### Example
-
-#### Guest WiFi  
-Creates:
-
-- `sensor.guest_wifi_ssid`  
-- `sensor.guest_wifi_password`  
-- `sensor.guest_wifi_decode_status`  
-
-#### Office 5G  
-Creates:
-
-- `sensor.office_5g_ssid`  
-- `sensor.office_5g_password`  
-- `sensor.office_5g_decode_status`  
-
-All sensors appear neatly grouped under their own device in:
-
-**Settings → Devices & Services → WiFi QR Decoder (SSID)**
-
-### Adding Multiple SSIDs
-
-To add another SSID:
-
-1. Go to **Settings → Devices & Services**  
-2. Click **Add Integration**  
-3. Select **WiFi QR Decoder**  
-4. Choose a different `image.*` entity containing another WiFi QR code  
-
-There is **no limit** to how many SSIDs you can add.
+You find the exact IDs on the device page under **Settings → Devices & services → WiFi QR Decoder**, where you can also rename them. The examples below use the short form, so replace the IDs with your own.
 
 ---
 
@@ -113,15 +78,8 @@ Use the same button above, or in HACS go to **⋮ → Custom repositories** and 
 
 ### Manual Installation
 
-1. Download or clone this repository.  
-2. Copy the folder:
-
-```custom_components/wifi_qr_decoder/```
-
-into your Home Assistant:
-
-```config/custom_components/```
-
+1. Download or clone this repository.
+2. Copy the folder `custom_components/wifi_qr_decoder/` into `config/custom_components/` of your Home Assistant.
 3. Restart Home Assistant.
 
 ---
@@ -132,34 +90,32 @@ into your Home Assistant:
 
 Or manually:
 
-1. Go to **Settings → Devices & Services**  
-2. Click **Add Integration**  
-3. Search for **WiFi QR Decoder**  
-4. Select the `image.*` entity that contains your WiFi QR code  
+1. Go to **Settings → Devices & services**
+2. Click **Add integration**
+3. Search for **WiFi QR Decoder**
+4. Select the `image.*` entity that contains your WiFi QR code
 
-The integration will automatically create:
-
-- `sensor.<ssid>_ssid`  
-- `sensor.<ssid>_password`  
-- `sensor.<ssid>_decode_status`  
+Repeat this for each WiFi network.
 
 ---
 
-## 🧪 Service: `wifi_qr_decoder.force_decode`
+## 🧪 Action: `wifi_qr_decoder.force_decode`
 
-You can manually trigger a re-decode using:
+The sensors update by themselves when the image changes. Use this action to refresh them on demand:
 
-service:
 ```yaml
-wifi_qr_decoder.force_decode
+action: wifi_qr_decoder.force_decode
 ```
-Optional field:
-```yaml
-config_entry_id: "<entry_id>" 
-```
-If omitted, all instances will refresh.
 
-The sensors already update by themselves when the image changes. Use this service to refresh them on demand.
+This refreshes all networks. To refresh only one, add its config entry ID:
+
+```yaml
+action: wifi_qr_decoder.force_decode
+data:
+  config_entry_id: "<entry_id>"
+```
+
+On Home Assistant versions before 2024.8, use `service:` instead of `action:`.
 
 ---
 
@@ -172,20 +128,21 @@ The password sensor never uses the password as its state, because entity states 
 Read it in templates, automations and cards with:
 
 ```jinja
-{{ state_attr('sensor.<ssid>_password', 'password') }}
+{{ state_attr('sensor.guest_wifi_password', 'password') }}
 ```
 
 Notes:
 
 - The password is still visible to anyone who can view the entity in **Developer Tools → States** or use the Home Assistant API, so restrict access to your instance accordingly.
 - The `decoded_ssid` attribute is recorded normally. It is not a secret.
-- The password still appears in the UniFi WiFi QR code image entity itself. This integration only decodes it.
+- The password still appears in the QR code image entity itself. This integration only decodes it.
+- Version 1.0.11 and older wrote the password to the Home Assistant log when debug logging was on. Don't share debug logs from those versions.
 
-### Upgrading from an earlier version
+### Upgrading from 1.0.9 or older
 
-Earlier versions put the password in the sensor **state**. If you used `states('sensor.<ssid>_password')`, change it to `state_attr('sensor.<ssid>_password', 'password')`.
+These versions put the password in the sensor **state**. If you used `states('sensor.guest_wifi_password')`, change it to `state_attr('sensor.guest_wifi_password', 'password')`.
 
-Passwords recorded by earlier versions stay in your existing history until you purge them. To remove them, call the `recorder.purge_entities` action for `sensor.<ssid>_password` (with `keep_days: 0`), or let your normal purge age them out.
+Passwords recorded by these versions stay in your history until they are purged. To remove them now, run the `recorder.purge_entities` action for the password sensor with `keep_days: 0`.
 
 ---
 
@@ -201,11 +158,16 @@ content: |
 ---
 
 ## 🛠️ Troubleshooting
-- If the integration does not appear, restart Home Assistant Core.
-- If the image entity is missing, ensure your UniFi Network integration is working.
-- If the integration shows **Retrying setup**, the image entity is not available yet. Check that it is enabled and that UniFi Network is running. Setup continues by itself once the image is available.
-- If decoding fails, check the Decode Status sensor for details.
-- If you see old devices with “Unknown”, remove the integration entry and re-add it.
+- **The integration does not appear:** restart Home Assistant.
+- **The image entity is missing:** if you use UniFi, enable the QR code image entity (see **Requirements** at the top) and check that UniFi Network is working.
+- **The integration shows "Retrying setup":** the image is not available yet. Setup continues by itself once it is.
+- **Decode Status is `decode_failed`:** the image was read, but it has no readable WiFi QR code.
+- **The sensors are unavailable:** the image could not be read. They recover when the image changes, or when you run `wifi_qr_decoder.force_decode`.
+- **You renamed a WiFi network:** UniFi only marks its QR code as changed when the password changes. Reload UniFi Network, then this integration. This creates new sensors, so delete the old ones and update your dashboards.
+- **You see old sensors named "Unknown":** remove the integration entry and add it again.
+
+## 📝 Changelog
+See [CHANGELOG.md](CHANGELOG.md) for the changes in each version.
 
 ## 📜 License
 This project is licensed under the MIT License.
