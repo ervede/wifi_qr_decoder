@@ -1,6 +1,6 @@
 # WiFi QR Decoder – Home Assistant Integration
 
-[![Add custom repository to HACS](https://img.shields.io/badge/HACS-Add%20custom%20repository-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ervede&repository=wifi_qr_decoder&category=integration)
+[![Add to Marketplace / HACS](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Custom%20repository-41BDF5?style=for-the-badge&logo=homeassistantcommunitystore&logoColor=white)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ervede&repository=wifi_qr_decoder&category=integration)
 [![Validate](https://img.shields.io/github/actions/workflow/status/ervede/wifi_qr_decoder/validate.yml?branch=main&label=validate&style=for-the-badge)](https://github.com/ervede/wifi_qr_decoder/actions/workflows/validate.yml)
 [![Release](https://img.shields.io/github/v/release/ervede/wifi_qr_decoder?style=for-the-badge)](https://github.com/ervede/wifi_qr_decoder/releases)
 
@@ -18,7 +18,7 @@ It is ideal for guest WiFi dashboards, automations, and dynamic QR displays.
 This integration provides:
 
 - **SSID sensor** – Extracted WiFi network name  
-- **Password sensor** – Extracted WiFi password  
+- **Password sensor** – Extracted WiFi password, kept out of history, logbook and the recorder database by default  
 - **Decode status sensor** – Success/error state  
 - **Force‑decode service** – Manually trigger re-decoding  
 - **Multi‑SSID support** – Add as many SSIDs as you want  
@@ -88,8 +88,25 @@ There is **no limit** to how many SSIDs you can add.
 
 ## 🔧 Installation
 
+### Via the Marketplace (Home Assistant 2026.11 and newer)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ervede&repository=wifi_qr_decoder&category=Integration)
+Starting with Home Assistant 2026.11, HACS is built into Home Assistant as the **Marketplace**.
+
+1. Click the button below to open this repository in your Marketplace:
+
+   [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ervede&repository=wifi_qr_decoder&category=integration)
+
+   Or add it manually: **Settings → Marketplace → ⋮ → Custom repositories**, enter `https://github.com/ervede/wifi_qr_decoder` and choose the category **Integration**.
+2. Download **WiFi QR Decoder** and restart Home Assistant if prompted.
+3. Add the integration:
+
+   [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=wifi_qr_decoder)
+
+If you already had this integration installed through HACS, the Marketplace migrates it automatically when Home Assistant starts after the update. Nothing to do.
+
+### Via HACS (Home Assistant 2026.10 and older)
+
+Use the same button above, or in HACS go to **⋮ → Custom repositories** and add `https://github.com/ervede/wifi_qr_decoder` as an **Integration**. Then download it, restart Home Assistant and add the integration.
 
 ### Manual Installation
 
@@ -107,6 +124,10 @@ into your Home Assistant:
 ---
 
 ## ⚙️ Configuration
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=wifi_qr_decoder)
+
+Or manually:
 
 1. Go to **Settings → Devices & Services**  
 2. Click **Add Integration**  
@@ -143,31 +164,27 @@ Useful when:
 
 ## 🔐 Privacy & Security
 
-If you do not want the WiFi password stored in Home Assistant’s database, add this to your configuration.yaml:
+**The WiFi password is not stored in your history, logbook or recorder database by default.**
 
-```yaml
-recorder:
-  exclude:
-    entities:
-      - sensor.<ssid>_password
-```
-```yaml
-logbook:
-  exclude:
-    entities:
-      - sensor.<ssid>_password
-```
-```yaml
-history:
-  exclude:
-    entities:
-      - sensor.<ssid>_password
-```
-This prevents the password from appearing in:
+The password sensor never uses the password as its state, because entity states are written to the database. Its state is a masked placeholder (`********`), and the real password is available in the sensor's `password` attribute, which Home Assistant keeps out of the recorder database. The password is only held in memory while Home Assistant is running.
 
-- History
-- Logbook
-- Recorder database
+Read it in templates, automations and cards with:
+
+```jinja
+{{ state_attr('sensor.<ssid>_password', 'password') }}
+```
+
+Notes:
+
+- The password is still visible to anyone who can view the entity in **Developer Tools → States** or use the Home Assistant API, so restrict access to your instance accordingly.
+- The `decoded_ssid` attribute is recorded normally. It is not a secret.
+- The password still appears in the UniFi WiFi QR code image entity itself. This integration only decodes it.
+
+### Upgrading from an earlier version
+
+Earlier versions put the password in the sensor **state**. If you used `states('sensor.<ssid>_password')`, change it to `state_attr('sensor.<ssid>_password', 'password')`.
+
+Passwords recorded by earlier versions stay in your existing history until you purge them. To remove them, call the `recorder.purge_entities` action for `sensor.<ssid>_password` (with `keep_days: 0`), or let your normal purge age them out.
 
 ---
 
@@ -177,7 +194,7 @@ type: markdown
 content: |
   ## Guest WiFi
   **SSID:** {{ states('sensor.guest_wifi_ssid') }}
-  **Password:** {{ states('sensor.guest_wifi_password') }}
+  **Password:** {{ state_attr('sensor.guest_wifi_password', 'password') }}
 ```
 
 ---
